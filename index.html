@@ -223,6 +223,9 @@ input[type=date].inp{width:150px}
 .qtype{font-size:11px;font-weight:800;color:var(--green);letter-spacing:.06em;margin-bottom:6px}
 .question{font-size:17px;font-weight:750;line-height:1.55;margin:0 0 12px}
 .answerbox{background:#fafcfb;border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:12px}
+.answerbox .anstog{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;padding:0;margin:0;cursor:pointer;font:inherit;text-align:left;-webkit-tap-highlight-color:transparent}
+.answerbox .anstog .cap{margin-bottom:0}.answerbox .anstog .tg{font-size:12.5px;font-weight:800;color:var(--green);padding:4px 10px;border-radius:99px;background:#e7f3ee}
+.answerbox p{margin-top:7px}.answerbox.shut{background:#f3f5f4;padding:9px 13px}.answerbox.shut p{display:none}
 .cap{font-size:11px;color:var(--muted);font-weight:800;margin-bottom:5px}
 .answerbox p{margin:0;line-height:1.6}
 .tin{width:100%;border:1px solid #dce5e0;border-radius:11px;padding:11px 12px;outline:none;margin-bottom:8px}
@@ -460,7 +463,7 @@ body.noselect{user-select:none}
 
 <script>
 'use strict';
-const APP_VER='2026-11-17-4';
+const APP_VER='2026-11-27-1';
 const SB_URL='https://jkazixakznyhixfnrtvj.supabase.co';
 const SB_KEY='sb_publishable_oK4SXAlM-Wm7SkNhVmJfUA_ZKNBn0La';
 const TOKEN_KEY='ilji.token.v1', QUEUE_KEY='ilji.queue.v1', PREF_KEY='ilji.pref.v1';
@@ -1118,7 +1121,7 @@ function renderBalmun(){
   h+='<div class="qlist">';
   for(let i=p0;i<p1;i++){const q=qs[i],g=latestGrade(q,i+1),on=i===S.cur;
     h+='<div class="ql'+(on?' on':'')+'"><button class="qrow" data-q="'+i+'"><span class="qn">'+(i+1)+'</span>'+(q.kind?'<span class="qk '+kindCls(q.kind)+'">'+esc(q.kind)+'</span>':'')+'<span class="qt">'+esc(q.q)+'</span><span class="qm '+(g||'')+'">'+(g?MARK[g]:'')+'</span></button>';
-    if(on){h+='<div class="qbody"><div class="answerbox"><div class="cap">모범 답안</div><p>'+esc(q.a||'(모범 답안 없음)')+'</p></div>';
+    if(on){const ak=b.id+':'+i;if(S.ansKey!==ak){S.ansKey=ak;S.ansOpen=false} h+='<div class="qbody"><div class="answerbox'+(S.ansOpen?'':' shut')+'" id="ansBox"><button type="button" class="anstog" data-anstog><span class="cap">모범 답안</span><span class="tg">'+(S.ansOpen?'가리기':'보기')+'</span></button><p>'+esc(q.a||'(모범 답안 없음)')+'</p></div>';
       const done=S.page?S.page.records.filter(r=>r.bookId===b.id&&r.day===kstDay()&&(r.qid?r.qid===q.id:r.question===q.q)).pop():null;
       if(done)h+='<div class="banner" style="margin:0 0 10px">오늘 이미 기록한 답이 있어요: '+GRADE[done.grade]+' · '+esc(done.answer)+'<button data-editrec="'+done.id+'">이 답 고치기</button></div>';
       h+=body();
@@ -1132,7 +1135,7 @@ function renderBalmun(){
   h+='<div class="ql free'+(free?' on':'')+'"><button class="qrow" data-q="free"><span class="qn">+</span><span class="qt">직접 질문 (발문지에 없는 질문)</span></button>';
   if(free)h+='<div class="qbody"><input class="tin" id="freeQ" placeholder="발문지에 없는 질문을 적어 주세요"><textarea class="ta small" id="freeA" placeholder="모범 답안 (없으면 비워 두세요)" style="margin-bottom:10px"></textarea>'+body()+'</div>';
   h+='</div></div>'+pager(' bot');
-  h+='<div class="crow"><span class="hint">질문을 누르면 그 자리에서 펼쳐져요. 아이 답을 적고 ○△×를 누르면 바로 저장되고 다음 질문이 열려요(10번째 다음은 자동으로 다음 쪽). 키보드는 Alt+1(○) Alt+2(△) Alt+3(×).</span></div>';
+  h+='<div class="crow"><span class="hint">질문을 누르면 그 자리에서 펼쳐져요. 아이 답을 적고 ○△×를 누르면 바로 저장되고 다음 질문이 열려요(10번째 다음은 자동으로 다음 쪽). 모범 답안은 “보기”를 눌러야 보이고, 다음 질문으로 넘어가면 다시 가려져요. 키보드는 Alt+1(○) Alt+2(△) Alt+3(×).</span></div>';
   h+=bookRecordsHtml(b);
   const ca0=$('childAnswer'),fq0=$('freeQ'),fa0=$('freeA'),fuq0=$('fuQ'),fua0=$('fuA');S.fuKeep=S.fuKeep||{q:'',a:''};if(fuq0){S.fuKeep.q=fuq0.value;S.fuKeep.a=fua0.value}
   S.keep=S.keep||{a:'',fq:'',fa:''};if(ca0)S.keep.a=ca0.value;if(fq0){S.keep.fq=fq0.value;S.keep.fa=fa0.value}
@@ -1167,7 +1170,7 @@ $('bookArea').addEventListener('click',async e=>{
     try{const r=await api('bm_update_record',{p_token:S.token,p_id:rs.dataset.recsave,p_answer:ans,p_grade:S.recEdit.grade});S.unsynced=r.unsynced;S.recEdit=null;await loadPage();renderBanners();toast(r.sync&&r.sync.status==='error'?'고쳤는데 노션에 못 넣었어요. 위의 \'다시 보내기\'를 눌러 주세요':'고쳐서 노션에도 반영했어요',r.sync&&r.sync.status==='error')}
     catch(err){if(!onAuthFail(err))toast(errText(err),true);rs.disabled=false}return}
   const qb=e.target.closest('[data-q]'),gb=e.target.closest('[data-grade]'),sv=e.target.closest('#aSave'),dr=e.target.closest('[data-delrec]');
-  const qp=e.target.closest('[data-qp]');if(qp){const v=qp.dataset.qp;S.qpage=v==='prev'?S.qpage-1:v==='next'?S.qpage+1:+v;renderBalmun();const ql=document.querySelector('.qhead');if(ql)ql.scrollIntoView({block:'nearest'});return}
+  const at=e.target.closest('[data-anstog]');if(at){S.ansOpen=!S.ansOpen;const bx=$('ansBox');if(bx)bx.classList.toggle('shut',!S.ansOpen);const tg=at.querySelector('.tg');if(tg)tg.textContent=S.ansOpen?'가리기':'보기';return} const qp=e.target.closest('[data-qp]');if(qp){const v=qp.dataset.qp;S.qpage=v==='prev'?S.qpage-1:v==='next'?S.qpage+1:+v;renderBalmun();const ql=document.querySelector('.qhead');if(ql)ql.scrollIntoView({block:'nearest'});return}
   const fo=e.target.closest('[data-fuopen]');if(fo){S.fu=+fo.dataset.fuopen;S.fuKeep={q:'',a:''};renderBalmun();const f=$('fuQ');if(f)f.focus();return}
   if(e.target.closest('[data-fuclose]')){S.fu=null;S.fuKeep={q:'',a:''};renderBalmun();return}
   const fg=e.target.closest('[data-fugrade]');if(fg){await saveFollowUp(fg.dataset.fugrade);return}
