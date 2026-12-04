@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>포인트 줄</title>
+<style>
+:root{--ink:#182b2a;--muted:#6b7c79;--green:#176b5b;--mint:#e6f3ee;--line:#e4ebe7;--gold:#f2b705;--red:#b4443c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;font-size:15px;overflow:hidden;user-select:none}
+.bar{border-top:1px solid var(--line);background:#fbfdfc}
+.row{display:flex;align-items:center;gap:14px;padding:0 18px;height:60px;cursor:pointer}
+.coin{width:28px;height:28px;border-radius:50%;background:var(--gold);color:#5a4300;font-weight:800;font-size:14px;display:grid;place-items:center;flex:none}
+.who{font-weight:700;font-size:16px;white-space:nowrap}
+.pts{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pts small{font-size:13px;font-weight:600;color:var(--muted);margin-left:2px}
+.goal{flex:1;min-width:0}
+.goal .lbl{font-size:12px;color:var(--muted);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{height:8px;border-radius:4px;background:#e9eeec;overflow:hidden}
+.fill{height:100%;width:0;background:var(--gold);border-radius:4px;transition:width .8s ease-out}
+.more{font-size:13px;color:var(--muted);white-space:nowrap}
+.msg{flex:1;color:var(--muted);font-size:14px}
+.hist{padding:0 18px 12px;max-height:230px;overflow:auto}
+.hist .it{display:flex;gap:12px;font-size:14px;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hist .d{color:var(--muted);width:48px;flex:none}
+.hist .r{flex:1}
+.plus{color:var(--green);font-weight:800}
+.minus{color:var(--red);font-weight:800}
+.empty{color:var(--muted);font-size:13px;padding:10px 0;border-top:1px solid var(--line)}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:#fff3c4}100%{background:#fbfdfc}}
+.toast{position:fixed;left:50%;top:10px;transform:translateX(-50%) scale(.9);opacity:0;background:var(--green);color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;transition:all .35s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <div class="row" id="row"><div class="coin">P</div><div class="msg">리드인에 로그인하면 내 포인트가 여기에 보여요</div></div>
+  <div class="hist hidden" id="hist"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const SB_URL='https://jkazixakznyhixfnrtvj.supabase.co';
+const SB_KEY='sb_publishable_oK4SXAlM-Wm7SkNhVmJfUA_ZKNBn0La';
+const $=id=>document.getElementById(id);
+let who=null, data=null, open=false, timer=null, lastBal=null, lastTop=null;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function md(iso){const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()}
+function setH(){const h=Math.ceil($('bar').getBoundingClientRect().height);try{window.AndroidBar&&AndroidBar.setHeight(h)}catch(e){}}
+async function rpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw new Error(await r.text());return r.json()}
+function idle(text){data=null;open=false;$('row').innerHTML='<div class="coin">P</div><div class="msg">'+esc(text||'리드인에 로그인하면 내 포인트가 여기에 보여요')+'</div>';$('hist').classList.add('hidden');setH()}
+function render(){
+  if(!data){return}
+  if(!data.linked){$('row').innerHTML='<div class="coin">P</div><div class="who">'+esc(data.name||'')+'</div><div class="msg">선생님이 포인트 연결을 하면 여기에 보여요</div>';$('hist').classList.add('hidden');setH();return}
+  const g=data.goal, bal=data.balance;
+  const pct=g?Math.max(0,Math.min(100,Math.round(bal/g.cost*100))):100;
+  const lbl=g?(esc(g.name)+'까지 '+(g.cost-bal)+'점'):'모든 쿠폰으로 바꿀 수 있어요';
+  $('row').innerHTML='<div class="coin">P</div><div class="who">'+esc(data.name)+'</div><div class="pts">'+bal+'<small>점</small></div>'+
+    '<div class="goal"><div class="lbl">'+lbl+'</div><div class="track"><div class="fill" id="fill"></div></div></div><div class="more">'+(open?'접기':'내역 보기')+'</div>';
+  requestAnimationFrame(()=>setTimeout(()=>{const f=$('fill');if(f)f.style.width=pct+'%'},30));
+  const h=data.history||[];
+  $('hist').innerHTML=h.length?h.map(x=>'<div class="it"><span class="d">'+md(x.at)+'</span><span class="r">'+esc(x.reason||(x.delta>0?'포인트':'사용'))+'</span><span class="'+(x.delta>0?'plus':'minus')+'">'+(x.delta>0?'+':'')+x.delta+'</span></div>').join(''):'<div class="empty">아직 기록이 없어요</div>';
+  $('hist').classList.toggle('hidden',!open);
+  setH();
+}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)}
+async function load(){
+  if(!who)return;
+  const cur=who;
+  try{
+    const d=await rpc('pt_bar',{p_key:cur.key,p_uid:cur.uid,p_name:cur.name||null,p_login:cur.login||null});
+    if(who!==cur)return;
+    const top=d.history&&d.history[0]?d.history[0].id:null;
+    if(lastBal!==null&&d.linked&&top&&top!==lastTop){const x=d.history[0];if(x.delta>0){toast('+'+x.delta+'점 '+(x.reason||'')+'!');$('bar').classList.remove('flash');void $('bar').offsetWidth;$('bar').classList.add('flash')}}
+    lastBal=d.linked?d.balance:null;lastTop=top;data=d;render();
+  }catch(e){if(!data)idle('포인트를 불러오지 못했어요. 잠시 뒤 다시 볼게요.')}
+}
+window.ptSet=function(s){
+  clearInterval(timer);lastBal=null;lastTop=null;open=false;
+  if(!s||!s.uid){who=null;idle();return}
+  who={uid:Number(s.uid),name:s.name||'',login:s.login||'',key:s.key||''};
+  idle(who.name+' 포인트를 불러오는 중…');
+  load();timer=setInterval(load,15000);
+};
+$('row').addEventListener('click',()=>{if(!data||!data.linked)return;open=!open;render();if(open)load()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+window.addEventListener('resize',setH);
+idle();
+try{window.AndroidBar&&AndroidBar.ready()}catch(e){}
+</script>
+</body>
+</html>

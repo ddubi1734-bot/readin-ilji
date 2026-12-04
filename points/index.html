@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#176b5b">
+<title>포인트 | 리드인</title>
+<style>
+:root{--ink:#182b2a;--muted:#6b7c79;--green:#176b5b;--mint:#e6f3ee;--line:#e4ebe7;--paper:#f5f8f6;--red:#a33f3f;--gold:#f2b705}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;color:var(--green)}
+.tabs{display:flex;gap:4px;background:var(--mint);padding:3px;border-radius:10px}
+.tabs button{border:0;background:none;padding:6px 12px;border-radius:8px;color:var(--muted);font-weight:700}
+.tabs button.on{background:#fff;color:var(--green)}
+header .sp{flex:1}
+header a{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:0 auto;padding:14px 16px 160px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tools input[type=search]{flex:1;min-width:160px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.tools select{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.chip-btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-weight:700;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.st{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;position:relative}
+.st .n{font-weight:800;font-size:15px}
+.st .b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.st .b small{font-size:12px;color:var(--muted);font-weight:600;margin-left:1px}
+.st .s{font-size:11px;color:var(--muted)}
+.st.sel{border-color:var(--green);background:var(--mint)}
+.st.sel::after{content:"✓";position:absolute;right:10px;top:8px;color:var(--green);font-weight:900}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;box-shadow:0 -4px 16px rgba(0,0,0,.05)}
+.dock .in{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.dock .who{font-weight:800}
+.dock .who span{color:var(--muted);font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.give{border:0;background:var(--green);color:#fff;font-weight:800;border-radius:10px;padding:10px 14px}
+.use{border:1.5px solid var(--red);background:#fff;color:var(--red);font-weight:800;border-radius:10px;padding:9px 13px}
+.ghost{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:700;color:var(--muted)}
+.num{width:70px;padding:9px;border:1px solid var(--line);border-radius:10px}
+.txt{padding:9px;border:1px solid var(--line);border-radius:10px;min-width:120px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px}
+.list .it{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.list .it:first-child{border-top:0}
+.list .d{color:var(--muted);width:86px;flex:none;font-size:12px}
+.list .nm{width:70px;flex:none;font-weight:700}
+.list .r{flex:1}
+.plus{color:var(--green);font-weight:800}
+.minus{color:var(--red);font-weight:800}
+.x{border:0;background:none;color:var(--muted);font-size:12px;text-decoration:underline}
+.rw{display:flex;gap:8px;margin-bottom:8px;align-items:center}
+.muted{color:var(--muted);font-size:12px}
+.login{max-width:320px;margin:80px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.login input{padding:10px;border:1px solid var(--line);border-radius:10px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="loginBox" class="login hidden">
+  <b style="font-size:16px">포인트 관리</b>
+  <div class="muted">학생일지 비밀번호로 들어가요.</div>
+  <input id="pw" type="password" placeholder="비밀번호" autocomplete="current-password">
+  <button class="give" id="loginBtn">들어가기</button>
+  <div class="muted" id="loginErr"></div>
+</div>
+<div id="app" class="hidden">
+<header>
+  <h1>포인트</h1>
+  <div class="tabs"><button data-t="give" class="on">주기·쓰기</button><button data-t="log">최근 기록</button><button data-t="set">설정</button></div>
+  <div class="sp"></div>
+  <a href="../">학생일지로</a>
+</header>
+<main>
+  <section id="t-give">
+    <div class="tools">
+      <input type="search" id="q" placeholder="이름 검색 (초성 가능)">
+      <select id="fs"><option value="재원">재원</option><option value="휴원">휴원</option><option value="">전체</option></select>
+      <select id="sort"><option value="name">이름순</option><option value="bal">포인트 많은 순</option></select>
+      <button class="chip-btn" id="clearSel">선택 해제</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="card hidden" id="detail" style="margin-top:14px"></div>
+  </section>
+  <section id="t-log" class="hidden"><div class="card"><h3>최근 기록 <span class="muted">(최근 40건, 잘못 준 건 취소할 수 있어요)</span></h3><div class="list" id="log"></div></div></section>
+  <section id="t-set" class="hidden">
+    <div class="card"><h3>쿠폰(보상)</h3><div id="rewards"></div><button class="ghost" id="addRw">+ 쿠폰 추가</button> <button class="give" id="saveRw">저장</button>
+      <div class="muted" style="margin-top:8px">아이 화면 막대는 지금 점수보다 높은 쿠폰 중 가장 가까운 것을 목표로 보여 줘요.</div></div>
+    <div class="card"><h3>포인트 주는 이유 버튼</h3><input class="txt" id="reasons" style="width:100%" placeholder="쉼표로 구분: 글쓰기, 발표, 숙제, 칭찬"><div style="margin-top:8px"><button class="give" id="saveRs">저장</button></div></div>
+    <div class="card"><h3>리드인 계정 연결</h3><div class="muted" style="margin-bottom:8px">이름이 학생일지와 달라 자동으로 못 이은 리드인 계정이에요. 학생을 골라 주세요.</div><div class="list" id="unlinked"></div></div>
+  </section>
+</main>
+<div class="dock hidden" id="dock"><div class="in">
+  <div class="who" id="dockWho"></div>
+  <div class="acts" id="giveActs"></div>
+  <div class="acts">
+    <input class="num" id="customN" type="number" value="1" min="1">
+    <input class="txt" id="customR" placeholder="이유 (선택)">
+    <button class="give" id="customGive">＋ 주기</button>
+    <span style="width:12px"></span>
+    <select class="txt" id="rwSel"></select>
+    <button class="use" id="useBtn">쿠폰으로 바꾸기</button>
+  </div>
+</div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const SB_URL='https://jkazixakznyhixfnrtvj.supabase.co';
+const SB_KEY='sb_publishable_oK4SXAlM-Wm7SkNhVmJfUA_ZKNBn0La';
+const TOKEN_KEY='ilji.token.v1';
+const $=id=>document.getElementById(id);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let D=null, sel=new Set();
+async function rpc(fn,body){const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});const t=await r.text();if(!r.ok){let m=t;try{m=JSON.parse(t).message}catch(e){}throw new Error(m)}return t?JSON.parse(t):null}
+const tok=()=>ls.get(TOKEN_KEY);
+async function call(fn,body){try{return await rpc(fn,Object.assign({p_token:tok()},body||{}))}catch(e){if(/AUTH/.test(e.message)){showLogin();throw e}toast('문제가 생겼어요: '+e.message);throw e}}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2200)}
+function showLogin(){$('app').classList.add('hidden');$('loginBox').classList.remove('hidden');$('pw').focus()}
+$('loginBtn').onclick=async()=>{try{const r=await rpc('bm_login',{p_pw:$('pw').value});ls.set(TOKEN_KEY,r.token);$('pw').value='';$('loginErr').textContent='';boot()}catch(e){$('loginErr').textContent='비밀번호가 맞지 않아요.'}};
+$('pw').addEventListener('keyup',e=>{if(e.key==='Enter')$('loginBtn').click()});
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function cho(s){return [...s].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('')}
+function match(name,q){if(!q)return true;const n=name.replace(/\s/g,''),qq=q.replace(/\s/g,'');return n.includes(qq)||cho(n).includes(qq)}
+function fmt(iso){const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+async function boot(){
+  if(!tok()){showLogin();return}
+  try{D=await call('pt_admin_bootstrap')}catch(e){return}
+  $('loginBox').classList.add('hidden');$('app').classList.remove('hidden');
+  renderAll();
+}
+function renderAll(){renderGrid();renderDock();renderLog();renderSet()}
+function renderGrid(){
+  const q=$('q').value.trim(), fs=$('fs').value;
+  let arr=D.students.filter(s=>(!fs||s.status===fs)&&match(s.name,q));
+  if($('sort').value==='bal')arr.sort((a,b)=>b.balance-a.balance||a.name.localeCompare(b.name,'ko'));
+  $('grid').innerHTML=arr.map(s=>'<button class="st'+(sel.has(s.page)?' sel':'')+'" data-p="'+esc(s.page)+'"><span class="n">'+esc(s.name)+'</span><span class="b">'+s.balance+'<small>점</small></span><span class="s">'+esc(s.grade||'')+(s.linked?'':' · 리드인 미연결')+'</span></button>').join('')||'<div class="muted">학생이 없어요.</div>';
+}
+$('grid').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;const p=b.dataset.p;sel.has(p)?sel.delete(p):sel.add(p);renderGrid();renderDock()});
+['q','fs','sort'].forEach(id=>$(id).addEventListener('input',renderGrid));
+$('clearSel').onclick=()=>{sel.clear();renderGrid();renderDock()};
+function selected(){return D.students.filter(s=>sel.has(s.page))}
+function renderDock(){
+  const ss=selected();
+  $('dock').classList.toggle('hidden',!ss.length);
+  if(!ss.length){$('detail').classList.add('hidden');return}
+  $('dockWho').innerHTML=ss.length===1?esc(ss[0].name)+' <span>· 지금 '+ss[0].balance+'점</span>':ss.length+'명 선택 <span>· '+esc(ss.map(s=>s.name).join(', '))+'</span>';
+  const reasons=(D.settings.reasons||[]);
+  $('giveActs').innerHTML=reasons.map(r=>'<button class="give" data-r="'+esc(r)+'">+1 '+esc(r)+'</button>').join('');
+  $('rwSel').innerHTML=(D.settings.rewards||[]).map((r,i)=>'<option value="'+i+'">'+esc(r.name)+' ('+r.cost+'점)</option>').join('');
+  if(ss.length===1)loadDetail(ss[0]);else $('detail').classList.add('hidden');
+}
+$('giveActs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)give(1,b.dataset.r)});
+$('customGive').onclick=()=>{const n=parseInt($('customN').value,10);if(!(n>0)){toast('점수를 1 이상으로 적어 주세요');return}give(n,$('customR').value.trim()||'포인트')};
+$('useBtn').onclick=()=>{
+  const rw=(D.settings.rewards||[])[+$('rwSel').value];if(!rw)return;
+  const ss=selected();const short=ss.filter(s=>s.balance<rw.cost);
+  if(short.length){toast(short.map(s=>s.name).join(', ')+' 포인트가 모자라요');return}
+  if(!confirm(ss.map(s=>s.name).join(', ')+' 학생의 '+rw.cost+'점을 「'+rw.name+'」(으)로 바꿀까요?'))return;
+  give(-rw.cost,rw.name+' 교환');
+};
+async function give(n,reason){
+  const pages=[...sel];if(!pages.length)return;
+  try{await call('pt_admin_give',{p_pages:pages,p_delta:n,p_reason:reason})}catch(e){return}
+  toast((pages.length>1?pages.length+'명에게 ':'')+(n>0?'+'+n:n)+'점 '+reason);
+  D=await call('pt_admin_bootstrap');renderAll();
+}
+async function loadDetail(s){
+  const box=$('detail');box.classList.remove('hidden');box.innerHTML='<h3>'+esc(s.name)+' 기록</h3><div class="muted">불러오는 중…</div>';
+  let r;try{r=await call('pt_admin_history',{p_page:s.page})}catch(e){return}
+  if(!sel.has(s.page)||sel.size!==1)return;
+  const links=r.links.map(l=>esc(l.login||l.uid)).join(', ');
+  box.innerHTML='<h3>'+esc(s.name)+' 기록 <span class="muted">· '+r.balance+'점'+(links?' · 리드인 '+links:' · 리드인 미연결')+'</span></h3><div class="list">'+
+   (r.history.length?r.history.map(x=>'<div class="it"><span class="d">'+fmt(x.at)+'</span><span class="r">'+esc(x.reason||'')+'</span><span class="'+(x.delta>0?'plus':'minus')+'">'+(x.delta>0?'+':'')+x.delta+'</span><button class="x" data-c="'+x.id+'">취소</button></div>').join(''):'<div class="muted">아직 기록이 없어요.</div>')+'</div>';
+}
+async function cancel(id){if(!confirm('이 기록을 취소할까요?'))return;try{await call('pt_admin_cancel',{p_id:id})}catch(e){return}toast('취소했어요');D=await call('pt_admin_bootstrap');renderAll()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)cancel(b.dataset.c)});
+function renderLog(){
+  $('log').innerHTML=D.recent.length?D.recent.map(x=>'<div class="it"><span class="d">'+fmt(x.at)+'</span><span class="nm">'+esc(x.name||'')+'</span><span class="r">'+esc(x.reason||'')+'</span><span class="'+(x.delta>0?'plus':'minus')+'">'+(x.delta>0?'+':'')+x.delta+'</span><button class="x" data-c="'+x.id+'">취소</button></div>').join(''):'<div class="muted">아직 기록이 없어요.</div>';
+}
+function renderSet(){
+  $('rewards').innerHTML=(D.settings.rewards||[]).map((r,i)=>'<div class="rw"><input class="txt rwn" value="'+esc(r.name)+'" placeholder="쿠폰 이름"><input class="num rwc" type="number" min="1" value="'+r.cost+'"><span class="muted">점</span><button class="x" data-del="'+i+'">빼기</button></div>').join('');
+  $('reasons').value=(D.settings.reasons||[]).join(', ');
+  const opts='<option value="">학생 선택</option>'+D.students.filter(s=>s.status==='재원'||s.status==='휴원').map(s=>'<option value="'+esc(s.page)+'">'+esc(s.name)+' ('+esc(s.status)+')</option>').join('');
+  $('unlinked').innerHTML=D.unlinked.length?D.unlinked.map(u=>'<div class="it"><span class="nm">'+esc(u.name||'')+'</span><span class="r muted">'+esc(u.login||u.uid)+'</span><select class="txt" data-uid="'+u.uid+'">'+opts+'</select></div>').join(''):'<div class="muted">모두 연결됐어요.</div>';
+}
+$('rewards').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const rw=readRewards();rw.splice(+b.dataset.del,1);D.settings.rewards=rw;renderSet()});
+function readRewards(){return [...document.querySelectorAll('#rewards .rw')].map(r=>({name:r.querySelector('.rwn').value.trim(),cost:parseInt(r.querySelector('.rwc').value,10)})).filter(r=>r.name&&r.cost>0)}
+$('addRw').onclick=()=>{D.settings.rewards=readRewards().concat([{name:'',cost:10}]);renderSet()};
+$('saveRw').onclick=async()=>{const rw=readRewards().sort((a,b)=>a.cost-b.cost);try{D.settings=await call('pt_admin_settings',{p:{rewards:rw}})}catch(e){return}toast('쿠폰을 저장했어요');renderAll()};
+$('saveRs').onclick=async()=>{const rs=$('reasons').value.split(',').map(s=>s.trim()).filter(Boolean);try{D.settings=await call('pt_admin_settings',{p:{reasons:rs}})}catch(e){return}toast('저장했어요');renderAll()};
+$('unlinked').addEventListener('change',async e=>{const s=e.target.closest('select[data-uid]');if(!s||!s.value)return;try{await call('pt_admin_link',{p_uid:+s.dataset.uid,p_page:s.value})}catch(e){return}toast('연결했어요');D=await call('pt_admin_bootstrap');renderAll()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['give','log','set'].forEach(t=>$('t-'+t).classList.toggle('hidden',t!==b.dataset.t));$('dock').classList.toggle('hidden',b.dataset.t!=='give'||!sel.size)});
+boot();
+</script>
+</body>
+</html>
