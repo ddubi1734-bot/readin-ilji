@@ -91,6 +91,7 @@ main{max-width:1100px;margin:0 auto;padding:14px 16px 160px}
     <div class="card"><h3>쿠폰(보상)</h3><div id="rewards"></div><button class="ghost" id="addRw">+ 쿠폰 추가</button> <button class="give" id="saveRw">저장</button>
       <div class="muted" style="margin-top:8px">아이 화면 막대는 지금 점수보다 높은 쿠폰 중 가장 가까운 것을 목표로 보여 줘요.</div></div>
     <div class="card"><h3>포인트 주는 이유 버튼</h3><input class="txt" id="reasons" style="width:100%" placeholder="쉼표로 구분: 글쓰기, 발표, 숙제, 칭찬"><div style="margin-top:8px"><button class="give" id="saveRs">저장</button></div></div>
+    <div class="card"><h3>태블릿 앱</h3><div class="muted" style="margin-bottom:8px">태블릿에서 아래 주소를 열어 내려받고 설치해요. 처음 한 번은 '출처를 알 수 없는 앱 설치 허용'을 켜야 해요.</div><a href="hwangnam1-tablet.apk" class="give" style="display:inline-block;text-decoration:none">황남1점 학습 앱 내려받기</a> <span class="muted">ddubi1734-bot.github.io/readin-ilji/points/hwangnam1-tablet.apk</span></div>
     <div class="card"><h3>리드인 계정 연결</h3><div class="muted" style="margin-bottom:8px">이름이 학생일지와 달라 자동으로 못 이은 리드인 계정이에요. 학생을 골라 주세요.</div><div class="list" id="unlinked"></div></div>
   </section>
 </main>
@@ -127,6 +128,7 @@ $('pw').addEventListener('keyup',e=>{if(e.key==='Enter')$('loginBtn').click()});
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 function cho(s){return [...s].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?CHO[Math.floor(k/588)]:c}).join('')}
 function match(name,q){if(!q)return true;const n=name.replace(/\s/g,''),qq=q.replace(/\s/g,'');return n.includes(qq)||cho(n).includes(qq)}
+function gr(g){g=String(g||'');let m=g.match(/(초등|중|고등)학교\s*(\d)학년/);return m?({'초등':'초','중':'중','고등':'고'}[m[1]]+m[2]):g}
 function fmt(iso){const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 async function boot(){
   if(!tok()){showLogin();return}
@@ -139,7 +141,7 @@ function renderGrid(){
   const q=$('q').value.trim(), fs=$('fs').value;
   let arr=D.students.filter(s=>(!fs||s.status===fs)&&match(s.name,q));
   if($('sort').value==='bal')arr.sort((a,b)=>b.balance-a.balance||a.name.localeCompare(b.name,'ko'));
-  $('grid').innerHTML=arr.map(s=>'<button class="st'+(sel.has(s.page)?' sel':'')+'" data-p="'+esc(s.page)+'"><span class="n">'+esc(s.name)+'</span><span class="b">'+s.balance+'<small>점</small></span><span class="s">'+esc(s.grade||'')+(s.linked?'':' · 리드인 미연결')+'</span></button>').join('')||'<div class="muted">학생이 없어요.</div>';
+  $('grid').innerHTML=arr.map(s=>'<button class="st'+(sel.has(s.page)?' sel':'')+'" data-p="'+esc(s.page)+'"><span class="n">'+esc(s.name)+'</span><span class="b">'+s.balance+'<small>점</small></span><span class="s">'+esc(gr(s.grade))+(s.linked?'':' · 리드인 미연결')+'</span></button>').join('')||'<div class="muted">학생이 없어요.</div>';
 }
 $('grid').addEventListener('click',e=>{const b=e.target.closest('.st');if(!b)return;const p=b.dataset.p;sel.has(p)?sel.delete(p):sel.add(p);renderGrid();renderDock()});
 ['q','fs','sort'].forEach(id=>$(id).addEventListener('input',renderGrid));
